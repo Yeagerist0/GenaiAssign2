@@ -2,6 +2,7 @@ import "dotenv/config";
 import { OpenAI } from "openai";
 import path from "node:path";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 import { promises as fs } from "node:fs";
 import { execSync } from "node:child_process";
 import readline from "node:readline/promises";
@@ -195,17 +196,28 @@ function isWeak(pathValue, content) {
   return false;
 }
 
-async function writeFileTool({ path: relPath = "", content = "" }) {
-  const incomingPath = relPath || "";
-  const normalizedInput = incomingPath.replace(/\\/g, "/");
+export function resolveSafeOutputPath(relPath = "") {
+  const normalizedInput = String(relPath || "").replace(/\\/g, "/").trim();
+  if (!normalizedInput) {
+    throw new Error("Path must not be empty");
+  }
   const normalized = normalizedInput.includes("/")
-    ? normalizedInput
+    ? path.posix.normalize(normalizedInput)
     : `generated/scaler_clone/${normalizedInput}`;
   const allowedPrefix = "generated/scaler_clone/";
   if (!normalized.startsWith(allowedPrefix)) {
     throw new Error(`Path must start with ${allowedPrefix}`);
   }
-  const absPath = path.join(ROOT_DIR, normalized);
+  const absPath = path.resolve(ROOT_DIR, normalized);
+  const rel = path.relative(OUTPUT_DIR, absPath);
+  if (rel.startsWith("..") || path.isAbsolute(rel)) {
+    throw new Error("Path escapes output directory");
+  }
+  return { normalized, absPath };
+}
+
+async function writeFileTool({ path: relPath = "", content = "" }) {
+  const { normalized, absPath } = resolveSafeOutputPath(relPath);
   await fs.mkdir(path.dirname(absPath), { recursive: true });
 
   let finalContent = content;
@@ -361,7 +373,12 @@ async function main() {
   await interactiveMode(llm);
 }
 
-main().catch((error) => {
-  console.error(error.message);
-  process.exit(1);
-});
+export { parseJSONSafe, isWeak };
+
+const isMainModule = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMainModule) {
+  main().catch((error) => {
+    console.error(error.message);
+    process.exit(1);
+  });
+}
