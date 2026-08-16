@@ -1,0 +1,56 @@
+import path from "node:path";
+import process from "node:process";
+
+export function getOutputDir(rootDir = process.cwd()) {
+  return path.join(rootDir, "generated", "scaler_clone");
+}
+
+export function parseJSONSafe(text) {
+  const clean = text.trim().replace(/^```json\s*/i, "").replace(/^```/, "").replace(/```$/, "").trim();
+  try {
+    return JSON.parse(clean);
+  } catch {
+    return null;
+  }
+}
+
+export function isWeak(pathValue, content) {
+  if (!content || content.length < 60) return true;
+  if (pathValue.endsWith("index.html")) {
+    const text = content.toLowerCase();
+    return (
+      content.length < 1400 ||
+      !text.includes("<!doctype html") ||
+      !text.includes('class="hero"') ||
+      !text.includes('class="header"') ||
+      !text.includes('class="footer"')
+    );
+  }
+  if (pathValue.endsWith("style.css")) {
+    const text = content.toLowerCase();
+    return content.length < 1800 || !text.includes(":root") || !text.includes("@media") || !text.includes("--accent");
+  }
+  if (pathValue.endsWith("script.js")) return content.length < 100 || !content.includes("addEventListener");
+  return false;
+}
+
+export function resolveSafeOutputPath(relPath = "", rootDir = process.cwd()) {
+  const outputDir = getOutputDir(rootDir);
+  const normalizedInput = String(relPath || "").replace(/\\/g, "/").trim();
+  if (!normalizedInput) {
+    throw new Error("Path must not be empty");
+  }
+  const normalized = normalizedInput.includes("/")
+    ? path.posix.normalize(normalizedInput)
+    : `generated/scaler_clone/${normalizedInput}`;
+  const allowedPrefix = "generated/scaler_clone/";
+  if (!normalized.startsWith(allowedPrefix)) {
+    throw new Error(`Path must start with ${allowedPrefix}`);
+  }
+  const absPath = path.resolve(rootDir, normalized);
+  const rel = path.relative(outputDir, absPath);
+  if (rel.startsWith("..") || path.isAbsolute(rel)) {
+    throw new Error("Path escapes output directory");
+  }
+  return { normalized, absPath };
+}

@@ -7,9 +7,10 @@ import { promises as fs } from "node:fs";
 import { execSync } from "node:child_process";
 import readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
+import { getOutputDir, isWeak, parseJSONSafe, resolveSafeOutputPath } from "./helpers.js";
 
 const ROOT_DIR = process.cwd();
-const OUTPUT_DIR = path.join(ROOT_DIR, "generated", "scaler_clone");
+const OUTPUT_DIR = getOutputDir(ROOT_DIR);
 
 const DEFAULT_HTML = `<!doctype html>
 <html lang="en">
@@ -167,57 +168,8 @@ Rules:
 6) Only output JSON, no markdown.
 `;
 
-function parseJSONSafe(text) {
-  const clean = text.trim().replace(/^```json\s*/i, "").replace(/^```/, "").replace(/```$/, "").trim();
-  try {
-    return JSON.parse(clean);
-  } catch {
-    return null;
-  }
-}
-
-function isWeak(pathValue, content) {
-  if (!content || content.length < 60) return true;
-  if (pathValue.endsWith("index.html")) {
-    const text = content.toLowerCase();
-    return (
-      content.length < 1400 ||
-      !text.includes("<!doctype html") ||
-      !text.includes("class=\"hero\"") ||
-      !text.includes("class=\"header\"") ||
-      !text.includes("class=\"footer\"")
-    );
-  }
-  if (pathValue.endsWith("style.css")) {
-    const text = content.toLowerCase();
-    return content.length < 1800 || !text.includes(":root") || !text.includes("@media") || !text.includes("--accent");
-  }
-  if (pathValue.endsWith("script.js")) return content.length < 100 || !content.includes("addEventListener");
-  return false;
-}
-
-export function resolveSafeOutputPath(relPath = "") {
-  const normalizedInput = String(relPath || "").replace(/\\/g, "/").trim();
-  if (!normalizedInput) {
-    throw new Error("Path must not be empty");
-  }
-  const normalized = normalizedInput.includes("/")
-    ? path.posix.normalize(normalizedInput)
-    : `generated/scaler_clone/${normalizedInput}`;
-  const allowedPrefix = "generated/scaler_clone/";
-  if (!normalized.startsWith(allowedPrefix)) {
-    throw new Error(`Path must start with ${allowedPrefix}`);
-  }
-  const absPath = path.resolve(ROOT_DIR, normalized);
-  const rel = path.relative(OUTPUT_DIR, absPath);
-  if (rel.startsWith("..") || path.isAbsolute(rel)) {
-    throw new Error("Path escapes output directory");
-  }
-  return { normalized, absPath };
-}
-
 async function writeFileTool({ path: relPath = "", content = "" }) {
-  const { normalized, absPath } = resolveSafeOutputPath(relPath);
+  const { normalized, absPath } = resolveSafeOutputPath(relPath, ROOT_DIR);
   await fs.mkdir(path.dirname(absPath), { recursive: true });
 
   let finalContent = content;
@@ -372,8 +324,6 @@ async function main() {
   }
   await interactiveMode(llm);
 }
-
-export { parseJSONSafe, isWeak };
 
 const isMainModule = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMainModule) {
