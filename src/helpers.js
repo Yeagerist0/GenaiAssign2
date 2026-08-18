@@ -6,7 +6,9 @@ export function getOutputDir(rootDir = process.cwd()) {
 }
 
 export function parseJSONSafe(text) {
+  if (typeof text !== "string") return null;
   const clean = text.trim().replace(/^```json\s*/i, "").replace(/^```/, "").replace(/```$/, "").trim();
+  if (!clean) return null;
   try {
     return JSON.parse(clean);
   } catch {
@@ -15,7 +17,7 @@ export function parseJSONSafe(text) {
 }
 
 export function isWeak(pathValue, content) {
-  if (!content || content.length < 60) return true;
+  if (typeof pathValue !== "string" || typeof content !== "string" || content.length < 60) return true;
   if (pathValue.endsWith("index.html")) {
     const text = content.toLowerCase();
     return (
@@ -39,6 +41,9 @@ export function resolveSafeOutputPath(relPath = "", rootDir = process.cwd()) {
   const normalizedInput = String(relPath || "").replace(/\\/g, "/").trim();
   if (!normalizedInput) {
     throw new Error("Path must not be empty");
+  }
+  if (/^[a-zA-Z]:/.test(normalizedInput)) {
+    throw new Error("Drive-qualified paths are not allowed");
   }
   const normalized = normalizedInput.includes("/")
     ? path.posix.normalize(normalizedInput)
