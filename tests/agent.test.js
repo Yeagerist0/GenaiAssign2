@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { parseJSONSafe, resolveSafeOutputPath } from "../src/helpers.js";
+import { isWeak, parseJSONSafe, resolveSafeOutputPath } from "../src/helpers.js";
 
 describe("resolveSafeOutputPath", () => {
   it("allows files inside generated/scaler_clone", () => {
@@ -11,13 +11,27 @@ describe("resolveSafeOutputPath", () => {
   it("blocks dot-dot traversal past generated/scaler_clone", () => {
     assert.throws(() => resolveSafeOutputPath("generated/scaler_clone/../../pwned.txt"), /Path must start with/);
     assert.throws(() => resolveSafeOutputPath("../secret.txt"), /Path must start with/);
+    assert.throws(() => resolveSafeOutputPath("..\\..\\evil.txt"), /Path must start with/);
+    assert.throws(() => resolveSafeOutputPath("C:\\temp\\evil.txt"), /Drive-qualified paths/);
     assert.throws(() => resolveSafeOutputPath(""), /must not be empty/);
   });
 });
 
 describe("parseJSONSafe", () => {
-  it("strips fenced json blocks", () => {
+  it("strips fenced json blocks and handles non-strings", () => {
     assert.deepEqual(parseJSONSafe("```json\n{\"step\":\"START\"}\n```"), { step: "START" });
     assert.equal(parseJSONSafe("not json"), null);
+    assert.equal(parseJSONSafe(null), null);
+    assert.equal(parseJSONSafe(42), null);
+  });
+});
+
+describe("isWeak", () => {
+  it("detects weak or incomplete HTML, CSS, and JS outputs", () => {
+    assert.equal(isWeak("index.html", null), true);
+    assert.equal(isWeak("index.html", "<html>short</html>"), true);
+    assert.equal(isWeak("script.js", "console.log('hi')"), true);
+    const validScript = "document.addEventListener('DOMContentLoaded', () => { " + "x".repeat(80) + " });";
+    assert.equal(isWeak("script.js", validScript), false);
   });
 });
