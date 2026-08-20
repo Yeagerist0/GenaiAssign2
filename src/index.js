@@ -183,7 +183,8 @@ async function writeFileTool({ path: relPath = "", content = "" }) {
 }
 
 function executeCommandTool({ cmd = "" }) {
-  if (!cmd.trim()) throw new Error("cmd is required");
+  if (typeof cmd !== "string" || !cmd.trim()) throw new Error("cmd is required");
+  if (cmd.length > 500) throw new Error("cmd exceeds maximum length");
   const output = execSync(cmd, { encoding: "utf8", stdio: "pipe", timeout: 12000 });
   return output.trim() || "Command executed";
 }
@@ -272,7 +273,7 @@ async function runAgentLoop(userRequest, llm) {
 
     try {
       const toolName = action.tool_name;
-      const toolFn = tools[toolName];
+      const toolFn = Object.hasOwn(tools, toolName) ? tools[toolName] : null;
       if (!toolFn) throw new Error(`Unknown tool: ${toolName}`);
       const toolArgs = action.tool_args || {};
       if (toolName === "writeFile") {
