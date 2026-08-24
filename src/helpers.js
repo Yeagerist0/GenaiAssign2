@@ -7,11 +7,18 @@ export function getOutputDir(rootDir = process.cwd()) {
 
 export function parseJSONSafe(text) {
   if (typeof text !== "string") return null;
-  const clean = text.trim().replace(/^```json\s*/i, "").replace(/^```/, "").replace(/```$/, "").trim();
-  if (!clean) return null;
+  const trimmed = text.trim();
+  if (!trimmed) return null;
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidate = fenced ? fenced[1].trim() : trimmed;
   try {
-    return JSON.parse(clean);
+    return JSON.parse(candidate);
   } catch {
+    const start = candidate.indexOf("{");
+    const end = candidate.lastIndexOf("}");
+    if (start !== -1 && end > start) {
+      try { return JSON.parse(candidate.slice(start, end + 1)); } catch { return null; }
+    }
     return null;
   }
 }
