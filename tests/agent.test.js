@@ -35,3 +35,11 @@ describe("isWeak", () => {
     assert.equal(isWeak("script.js", validScript), false);
   });
 });
+
+
+describe("parseJSONSafe prose extraction", () => {
+  it("extracts JSON object wrapped in assistant commentary", () => {
+    const msg = "Sure, here is the plan:\n```json\n{\"step\":\"THINK\",\"content\":\"ok\"}\n```\nDone.";
+    assert.deepEqual(parseJSONSafe(msg), { step: "THINK", content: "ok" });
+  });
+});
