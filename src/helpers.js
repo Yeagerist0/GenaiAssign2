@@ -52,6 +52,9 @@ export function resolveSafeOutputPath(relPath = "", rootDir = process.cwd()) {
   if (/^[a-zA-Z]:/.test(normalizedInput)) {
     throw new Error("Drive-qualified paths are not allowed");
   }
+  if (normalizedInput.includes("\0") || /%2e/i.test(normalizedInput)) {
+    throw new Error("Encoded traversal or NUL byte is not allowed");
+  }
   const normalized = normalizedInput.includes("/")
     ? path.posix.normalize(normalizedInput)
     : `generated/scaler_clone/${normalizedInput}`;
