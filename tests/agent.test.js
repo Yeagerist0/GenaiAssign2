@@ -14,6 +14,8 @@ describe("resolveSafeOutputPath", () => {
     assert.throws(() => resolveSafeOutputPath("..\\..\\evil.txt"), /Path must start with/);
     assert.throws(() => resolveSafeOutputPath("C:\\temp\\evil.txt"), /Drive-qualified paths/);
     assert.throws(() => resolveSafeOutputPath(""), /must not be empty/);
+    assert.throws(() => resolveSafeOutputPath("%2e%2e/secret.txt"), /Encoded traversal/);
+    assert.throws(() => resolveSafeOutputPath("index.html\0.txt"), /NUL byte/);
   });
 });
 
