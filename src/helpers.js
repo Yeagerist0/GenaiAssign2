@@ -69,3 +69,22 @@ export function resolveSafeOutputPath(relPath = "", rootDir = process.cwd()) {
   }
   return { normalized, absPath };
 }
+
+
+const VALID_STEPS = new Set(["START", "THINK", "TOOL", "OUTPUT"]);
+
+export function validateAgentStep(payload) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return { ok: false, error: "Payload must be a JSON object" };
+  }
+  if (!VALID_STEPS.has(payload.step)) {
+    return { ok: false, error: `Invalid step: ${String(payload.step)}` };
+  }
+  if (typeof payload.content !== "string" || !payload.content.trim()) {
+    return { ok: false, error: "content must be a non-empty string" };
+  }
+  if (payload.step === "TOOL" && typeof payload.tool_name !== "string") {
+    return { ok: false, error: "TOOL step requires tool_name" };
+  }
+  return { ok: true };
+}
