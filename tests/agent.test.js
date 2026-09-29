@@ -45,3 +45,15 @@ describe("parseJSONSafe prose extraction", () => {
     assert.deepEqual(parseJSONSafe(msg), { step: "THINK", content: "ok" });
   });
 });
+
+
+import { validateAgentStep } from "../src/helpers.js";
+
+describe("validateAgentStep", () => {
+  it("accepts valid steps and rejects malformed schemas", () => {
+    assert.equal(validateAgentStep({ step: "START", content: "begin" }).ok, true);
+    assert.equal(validateAgentStep({ step: "BOGUS", content: "x" }).ok, false);
+    assert.equal(validateAgentStep({ step: "TOOL", content: "call" }).ok, false);
+    assert.equal(validateAgentStep([]).ok, false);
+  });
+});
