@@ -88,3 +88,24 @@ export function validateAgentStep(payload) {
   }
   return { ok: true };
 }
+
+const ALLOWED_CMDS = new Set(["ls", "pwd", "echo", "node", "npm", "cat", "head"]);
+const SHELL_META_RE = /[;&|`$<>\n\r]/;
+
+export function validateSafeCommand(cmd) {
+  if (typeof cmd !== "string" || !cmd.trim()) {
+    throw new Error("cmd is required");
+  }
+  const clean = cmd.trim();
+  if (clean.length > 500) {
+    throw new Error("cmd exceeds maximum length");
+  }
+  if (SHELL_META_RE.test(clean)) {
+    throw new Error("Shell metacharacters are not allowed");
+  }
+  const bin = path.basename(clean.split(/\s+/)[0]);
+  if (!ALLOWED_CMDS.has(bin)) {
+    throw new Error(`Command not allowlisted: ${bin}`);
+  }
+  return clean;
+}
