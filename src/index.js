@@ -7,7 +7,7 @@ import { promises as fs } from "node:fs";
 import { execSync } from "node:child_process";
 import readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
-import { getOutputDir, isWeak, parseJSONSafe, resolveSafeOutputPath } from "./helpers.js";
+import { getOutputDir, isWeak, parseJSONSafe, resolveSafeOutputPath, validateSafeCommand } from "./helpers.js";
 
 const ROOT_DIR = process.cwd();
 const OUTPUT_DIR = getOutputDir(ROOT_DIR);
@@ -183,9 +183,8 @@ async function writeFileTool({ path: relPath = "", content = "" }) {
 }
 
 function executeCommandTool({ cmd = "" }) {
-  if (typeof cmd !== "string" || !cmd.trim()) throw new Error("cmd is required");
-  if (cmd.length > 500) throw new Error("cmd exceeds maximum length");
-  const output = execSync(cmd, { encoding: "utf8", stdio: "pipe", timeout: 12000 });
+  const safeCmd = validateSafeCommand(cmd);
+  const output = execSync(safeCmd, { encoding: "utf8", stdio: "pipe", timeout: 12000 });
   return output.trim() || "Command executed";
 }
 
