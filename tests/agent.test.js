@@ -57,3 +57,14 @@ describe("validateAgentStep", () => {
     assert.equal(validateAgentStep([]).ok, false);
   });
 });
+
+
+import { validateSafeCommand } from "../src/helpers.js";
+
+describe("validateSafeCommand", () => {
+  it("allows benign commands and blocks shell metacharacters or unknown binaries", () => {
+    assert.equal(validateSafeCommand("  ls -la generated/scaler_clone "), "ls -la generated/scaler_clone");
+    assert.throws(() => validateSafeCommand("ls && rm -rf /"), /metacharacters/);
+    assert.throws(() => validateSafeCommand("curl http://evil.test"), /allowlisted/);
+  });
+});
