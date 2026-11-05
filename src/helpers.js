@@ -32,7 +32,9 @@ export function isWeak(pathValue, content) {
       !text.includes("<!doctype html") ||
       !text.includes('class="hero"') ||
       !text.includes('class="header"') ||
-      !text.includes('class="footer"')
+      !text.includes('class="footer"') ||
+      text.includes("javascript:") ||
+      /\bon(?:error|load|click)=/i.test(text)
     );
   }
   if (pathValue.endsWith("style.css")) {
