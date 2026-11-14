@@ -68,3 +68,11 @@ describe("validateSafeCommand", () => {
     assert.throws(() => validateSafeCommand("curl http://evil.test"), /allowlisted/);
   });
 });
+
+
+describe("isWeak XSS safety", () => {
+  it("treats generated HTML with inline event handlers as weak", () => {
+    const html = "<!doctype html><div class=\"header\"></div><div class=\"hero\" onclick=\"alert(1)\"></div><div class=\"footer\"></div>" + "x".repeat(1500);
+    assert.equal(isWeak("index.html", html), true);
+  });
+});
