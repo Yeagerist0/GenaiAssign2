@@ -64,6 +64,10 @@ export function resolveSafeOutputPath(relPath = "", rootDir = process.cwd()) {
   if (!normalized.startsWith(allowedPrefix)) {
     throw new Error(`Path must start with ${allowedPrefix}`);
   }
+  const ext = path.posix.extname(normalized).toLowerCase();
+  if (![".html", ".css", ".js"].includes(ext)) {
+    throw new Error(`Unsupported output file extension: ${ext || "none"}`);
+  }
   const absPath = path.resolve(rootDir, normalized);
   const rel = path.relative(outputDir, absPath);
   if (rel.startsWith("..") || path.isAbsolute(rel)) {
