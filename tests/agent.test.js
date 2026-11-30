@@ -76,3 +76,11 @@ describe("isWeak XSS safety", () => {
     assert.equal(isWeak("index.html", html), true);
   });
 });
+
+
+describe("resolveSafeOutputPath extension allowlist", () => {
+  it("rejects arbitrary executable or dotfile extensions", () => {
+    assert.throws(() => resolveSafeOutputPath("payload.sh"), /Unsupported output file extension/);
+    assert.throws(() => resolveSafeOutputPath(".env"), /Unsupported output file extension/);
+  });
+});
