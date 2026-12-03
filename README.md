@@ -47,3 +47,11 @@ npm run generate
 
 `Clone Scaler Academy landing page with header, hero and footer.`
 
+
+## Safety Guardrails & Tests
+- Output writes are confined to `generated/scaler_clone/` with `.html`/`.css`/`.js` extension checks
+- Shell commands run through `validateSafeCommand` allowlist and metacharacter rejection
+
+```bash
+node --test tests/*.test.js
+```
